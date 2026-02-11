@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>$660B AI Capex Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface-alt: #1a1a26;
+    --border: #2a2a3a;
+    --text: #e4e4ef;
+    --text-dim: #8888a0;
+    --accent: #ff5f3a;
+    --accent-glow: rgba(255, 95, 58, 0.15);
+    --green: #3eff8f;
+    --red: #ff3a5f;
+    --yellow: #ffc93a;
+    --blue: #3a8fff;
+    --purple: #a855f7;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    overflow-x: hidden;
+  }
+  .noise-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 9999;
+  }
+  .hero {
+    padding: 48px 40px 36px;
+    border-bottom: 1px solid var(--border);
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: ''; position: absolute; top: -50%; right: -20%;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-eyebrow {
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    color: var(--accent); text-transform: uppercase; letter-spacing: 3px; margin-bottom: 12px;
+  }
+  .hero h1 {
+    font-family: 'Instrument Serif', serif;
+    font-size: clamp(32px, 5vw, 60px); font-weight: 400; line-height: 1.05;
+    max-width: 900px; margin-bottom: 16px;
+  }
+  .hero h1 em { font-style: italic; color: var(--accent); }
+  .hero-subtitle { font-size: 15px; color: var(--text-dim); max-width: 640px; line-height: 1.6; }
+  .hero-stats { display: flex; gap: 40px; margin-top: 28px; flex-wrap: wrap; }
+  .hero-stat { display: flex; flex-direction: column; }
+  .hero-stat-value { font-family: 'DM Mono', monospace; font-size: 28px; font-weight: 500; color: var(--accent); }
+  .hero-stat-label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1.5px; margin-top: 2px; }
+
+  .container { max-width: 1400px; margin: 0 auto; padding: 0 40px; }
+  .section { padding: 32px 0; border-bottom: 1px solid var(--border); }
+  .section-header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 20px; }
+  .section-number { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--accent); min-width: 24px; }
+  .section-title { font-family: 'Instrument Serif', serif; font-size: 24px; font-weight: 400; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 14px; }
+  .grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+
+  @media (max-width: 1000px) {
+    .grid-2, .grid-3, .grid-4, .grid-2-1 { grid-template-columns: 1fr; }
+    .hero { padding: 32px 20px; }
+    .container { padding: 0 20px; }
+  }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 18px; position: relative; overflow: hidden; transition: border-color 0.3s;
+  }
+  .card:hover { border-color: rgba(255, 95, 58, 0.3); }
+  .card-label {
+    font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text-dim);
+    text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 8px;
+  }
+  .card-value { font-family: 'DM Mono', monospace; font-size: 28px; font-weight: 500; margin-bottom: 4px; }
+  .card-note { font-size: 12px; color: var(--text-dim); line-height: 1.5; }
+
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .bar-label { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-dim); min-width: 80px; text-align: right; }
+  .bar-track { flex: 1; height: 22px; background: var(--surface-alt); border-radius: 3px; overflow: hidden; }
+  .bar-fill {
+    height: 100%; border-radius: 3px; display: flex; align-items: center; padding: 0 8px;
+    font-family: 'DM Mono', monospace; font-size: 10px; font-weight: 500; color: var(--bg);
+    min-width: fit-content;
+  }
+  .bar-amount { font-family: 'DM Mono', monospace; font-size: 11px; min-width: 50px; text-align: right; color: var(--text-dim); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th {
+    font-family: 'DM Mono', monospace; font-size: 10px; text-transform: uppercase;
+    letter-spacing: 1px; color: var(--text-dim); text-align: left; padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  td { padding: 10px 12px; border-bottom: 1px solid rgba(42, 42, 58, 0.5); font-family: 'DM Mono', monospace; font-size: 12px; }
+  tr:hover td { background: rgba(255, 95, 58, 0.03); }
+
+  .tag { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 10px; font-family: 'DM Mono', monospace; font-weight: 500; }
+  .tag-red { background: rgba(255, 58, 95, 0.15); color: var(--red); }
+  .tag-green { background: rgba(62, 255, 143, 0.15); color: var(--green); }
+  .tag-yellow { background: rgba(255, 201, 58, 0.15); color: var(--yellow); }
+  .tag-blue { background: rgba(58, 143, 255, 0.15); color: var(--blue); }
+
+  .callout {
+    background: var(--accent-glow); border-left: 3px solid var(--accent);
+    padding: 14px 18px; border-radius: 0 6px 6px 0; margin: 16px 0;
+    font-size: 13px; line-height: 1.6;
+  }
+  .callout strong { color: var(--accent); }
+
+  .flow-diagram {
+    display: flex; align-items: center; justify-content: center; gap: 0;
+    margin: 16px 0; padding: 16px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 10px; flex-wrap: wrap;
+  }
+  .flow-node {
+    background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px;
+    padding: 10px 14px; text-align: center; font-size: 12px; min-width: 95px;
+  }
+  .flow-node-label { font-family: 'DM Mono', monospace; font-size: 9px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; }
+  .flow-node-value { font-weight: 600; font-size: 13px; }
+  .flow-arrow { font-size: 16px; color: var(--accent); padding: 0 6px; }
+
+  .risk-meter { display: flex; flex-direction: column; gap: 10px; }
+  .risk-item { display: flex; align-items: center; gap: 10px; }
+  .risk-label { font-size: 12px; min-width: 170px; }
+  .risk-bar-track { flex: 1; height: 6px; background: var(--surface-alt); border-radius: 3px; overflow: hidden; }
+  .risk-bar-fill { height: 100%; border-radius: 3px; }
+  .risk-score { font-family: 'DM Mono', monospace; font-size: 11px; min-width: 32px; text-align: right; }
+
+  .verdict-card {
+    background: linear-gradient(135deg, rgba(255, 95, 58, 0.08) 0%, rgba(168, 85, 247, 0.05) 100%);
+    border: 1px solid rgba(255, 95, 58, 0.2); border-radius: 12px; padding: 28px; margin: 20px 0;
+  }
+  .verdict-card h3 { font-family: 'Instrument Serif', serif; font-size: 22px; font-weight: 400; margin-bottom: 12px; }
+  .verdict-card p { font-size: 13px; color: var(--text-dim); line-height: 1.7; max-width: 800px; }
+
+  .stacked-bar { display: flex; height: 28px; border-radius: 4px; overflow: hidden; margin: 12px 0; }
+  .stacked-segment {
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Mono', monospace; font-size: 10px; color: var(--bg); font-weight: 500;
+  }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-dim); }
+  .legend-dot { width: 8px; height: 8px; border-radius: 2px; }
+
+  .footer {
+    padding: 24px 40px; text-align: center; border-top: 1px solid var(--border);
+    font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-dim);
+  }
+
+  /* Capability curve */
+  .capability-chart { position: relative; height: 260px; margin: 8px 0; }
+  .capability-svg { width: 100%; height: 100%; }
+  .cap-dot { cursor: default; transition: r 0.2s; }
+  .cap-dot:hover { r: 6; }
+  .cap-label { font-family: 'DM Mono', monospace; font-size: 9px; fill: var(--text-dim); }
+  .cap-label-bold { font-family: 'DM Mono', monospace; font-size: 9px; fill: var(--text); font-weight: 500; }
+  .cap-axis { stroke: var(--border); stroke-width: 1; }
+  .cap-grid { stroke: var(--border); stroke-width: 0.5; stroke-dasharray: 3,3; opacity: 0.4; }
+  .cap-curve { fill: none; stroke: var(--green); stroke-width: 2; opacity: 0.4; }
+
+  /* Bottleneck visual */
+  .bottleneck-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .bottleneck-category {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px; position: relative; overflow: hidden;
+  }
+  .bottleneck-category::before {
+    content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 3px;
+  }
+  .bottleneck-category.critical::before { background: var(--red); }
+  .bottleneck-category.severe::before { background: var(--yellow); }
+  .bn-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .bn-title { font-family: 'DM Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--text); }
+  .bn-severity { font-family: 'DM Mono', monospace; font-size: 10px; font-weight: 600; }
+  .bn-items { display: flex; flex-direction: column; gap: 6px; }
+  .bn-item { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-dim); }
+  .bn-bar { width: 40px; height: 4px; border-radius: 2px; background: var(--surface-alt); overflow: hidden; flex-shrink: 0; }
+  .bn-bar-fill { height: 100%; border-radius: 2px; }
+
+  @media (max-width: 1000px) {
+    .bottleneck-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="noise-overlay"></div>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="container">
+    <div class="hero-eyebrow">Day 16 -- Research Dashboard</div>
+    <h1>What <em>$660 Billion</em> of Capex Gets You</h1>
+    <p class="hero-subtitle">The largest concentrated capital expenditure cycle in corporate history -- and the bottlenecks, depreciation risks, and systemic fragility it creates.</p>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <span class="hero-stat-value">~$750B</span>
+        <span class="hero-stat-label">Revised 2026 Capex</span>
+      </div>
+      <div class="hero-stat">
+        <span class="hero-stat-value">75%</span>
+        <span class="hero-stat-label">AI Infrastructure</span>
+      </div>
+      <div class="hero-stat">
+        <span class="hero-stat-value">$108B</span>
+        <span class="hero-stat-label">Debt Raised (2025)</span>
+      </div>
+      <div class="hero-stat">
+        <span class="hero-stat-value">94%</span>
+        <span class="hero-stat-label">Cash Flow Consumed</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+<!-- SECTION 1 + 2: SPENDING BREAKDOWN -->
+<div class="section">
+  <div class="grid-2">
+    <div>
+      <div class="section-header">
+        <span class="section-number">01</span>
+        <h2 class="section-title">Who Is Spending What?</h2>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">Amazon</span>
+        <div class="bar-track"><div class="bar-fill" style="width: 100%; background: var(--accent);">$200B</div></div>
+        <span class="bar-amount">25% rev</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">Alphabet</span>
+        <div class="bar-track"><div class="bar-fill" style="width: 90%; background: var(--blue);">$175-185B</div></div>
+        <span class="bar-amount">46% rev</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">Meta</span>
+        <div class="bar-track"><div class="bar-fill" style="width: 63%; background: var(--purple);">$115-135B</div></div>
+        <span class="bar-amount">54% rev</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">Microsoft</span>
+        <div class="bar-track"><div class="bar-fill" style="width: 50%; background: var(--green);">$100B+</div></div>
+        <span class="bar-amount">47% rev</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">Oracle</span>
+        <div class="bar-track"><div class="bar-fill" style="width: 25%; background: var(--yellow);">$45-50B</div></div>
+        <span class="bar-amount">86% rev</span>
+      </div>
+      <p style="font-size: 11px; color: var(--text-dim); margin-top: 8px; font-family: 'DM Mono', monospace;">
+        CreditSights revised from $600B (Nov 2025) to $750B (Feb 2026) after Q4 earnings.
+      </p>
+    </div>
+
+    <div>
+      <div class="section-header">
+        <span class="section-number">02</span>
+        <h2 class="section-title">Where Does $750B Go?</h2>
+      </div>
+      <div class="stacked-bar">
+        <div class="stacked-segment" style="flex: 35; background: var(--accent);">35%</div>
+        <div class="stacked-segment" style="flex: 25; background: var(--blue);">25%</div>
+        <div class="stacked-segment" style="flex: 15; background: var(--purple);">15%</div>
+        <div class="stacked-segment" style="flex: 10; background: var(--yellow);">10%</div>
+        <div class="stacked-segment" style="flex: 10; background: var(--green);">10%</div>
+        <div class="stacked-segment" style="flex: 5; background: var(--text-dim);">5%</div>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background: var(--accent);"></div>GPUs & Accelerators ~$195B</div>
+        <div class="legend-item"><div class="legend-dot" style="background: var(--blue);"></div>Data Centres ~$140B</div>
+        <div class="legend-item"><div class="legend-dot" style="background: var(--purple);"></div>Networking ~$84B</div>
+      </div>
+      <div class="legend" style="margin-top: 4px;">
+        <div class="legend-item"><div class="legend-dot" style="background: var(--yellow);"></div>Memory (HBM) ~$56B</div>
+        <div class="legend-item"><div class="legend-dot" style="background: var(--green);"></div>Power & Cooling ~$56B</div>
+        <div class="legend-item"><div class="legend-dot" style="background: var(--text-dim);"></div>Other ~$35B</div>
+      </div>
+      <div style="margin-top: 16px;">
+        <div class="card" style="padding: 14px;">
+          <div class="card-label">Key Insight</div>
+          <div class="card-note">~$195B flows to NVIDIA as GPU revenue alone. The majority builds <strong style="color: var(--text);">inference factories</strong> (serving models to users), not training labs. Inference = up to 90% of a model's lifecycle energy.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 3: AI CAPABILITY CURVE -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-number">03</span>
+    <h2 class="section-title">The AI Capability Curve</h2>
+  </div>
+
+  <div class="grid-2-1">
+    <div class="card" style="padding: 20px;">
+      <div class="card-label">Autonomous AI Task Duration -- Hours of Sustained Coding</div>
+      <div class="capability-chart">
+        <svg class="capability-svg" viewBox="0 0 600 240" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <linearGradient id="capGradient" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#3eff8f" stop-opacity="0.3"/>
+              <stop offset="100%" stop-color="#3eff8f" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <!-- Grid -->
+          <line class="cap-axis" x1="60" y1="10" x2="60" y2="210"/>
+          <line class="cap-axis" x1="60" y1="210" x2="580" y2="210"/>
+          <text class="cap-label" x="52" y="210" text-anchor="end">0</text>
+          <text class="cap-label" x="52" y="175" text-anchor="end">30m</text>
+          <line class="cap-grid" x1="60" y1="175" x2="580" y2="175"/>
+          <text class="cap-label" x="52" y="140" text-anchor="end">1h</text>
+          <line class="cap-grid" x1="60" y1="140" x2="580" y2="140"/>
+          <text class="cap-label" x="52" y="105" text-anchor="end">2h</text>
+          <line class="cap-grid" x1="60" y1="105" x2="580" y2="105"/>
+          <text class="cap-label" x="52" y="70" text-anchor="end">4h</text>
+          <line class="cap-grid" x1="60" y1="70" x2="580" y2="70"/>
+          <text class="cap-label" x="52" y="35" text-anchor="end">7h</text>
+          <line class="cap-grid" x1="60" y1="35" x2="580" y2="35"/>
+
+          <text class="cap-label" x="80" y="228">2019</text>
+          <text class="cap-label" x="160" y="228">2020</text>
+          <text class="cap-label" x="250" y="228">2022</text>
+          <text class="cap-label" x="340" y="228">2023</text>
+          <text class="cap-label" x="430" y="228">2024</text>
+          <text class="cap-label" x="520" y="228">2025</text>
+          <text class="cap-label" x="565" y="228">2026</text>
+
+          <!-- Area + curve -->
+          <path d="M80,207 L160,206 L250,205 L295,204 L340,204 L430,195 L480,172 L510,140 L540,100 L560,65 L570,40 L570,210 L80,210 Z" fill="url(#capGradient)" opacity="0.15"/>
+          <path class="cap-curve" d="M80,207 L160,206 L250,205 L295,204 L340,204 L430,195 L480,172 L510,140 L540,100 L560,65 L570,40"/>
+
+          <!-- Points -->
+          <circle class="cap-dot" cx="80" cy="207" r="4" fill="var(--text-dim)"/>
+          <text class="cap-label" x="80" y="200" text-anchor="middle">GPT-2</text>
+          <circle class="cap-dot" cx="160" cy="206" r="4" fill="var(--text-dim)"/>
+          <text class="cap-label" x="160" y="199" text-anchor="middle">GPT-3</text>
+          <circle class="cap-dot" cx="250" cy="205" r="4" fill="var(--text-dim)"/>
+          <text class="cap-label" x="250" y="198" text-anchor="middle">GPT-3.5</text>
+          <circle class="cap-dot" cx="295" cy="204" r="4" fill="var(--text-dim)"/>
+          <text class="cap-label" x="295" y="197" text-anchor="middle">GPT-4</text>
+          <circle class="cap-dot" cx="430" cy="195" r="4" fill="var(--text-dim)"/>
+          <text class="cap-label" x="420" y="186" text-anchor="middle">Claude 3.7</text>
+          <circle class="cap-dot" cx="510" cy="140" r="4" fill="var(--green)"/>
+          <text class="cap-label-bold" x="506" y="133" text-anchor="end">o3</text>
+          <circle class="cap-dot" cx="540" cy="100" r="4" fill="var(--green)"/>
+          <text class="cap-label-bold" x="527" y="93" text-anchor="end">GPT-5</text>
+          <circle class="cap-dot" cx="555" cy="72" r="5" fill="var(--green)"/>
+          <text class="cap-label-bold" x="542" y="65" text-anchor="end">Opus 4.5</text>
+          <circle class="cap-dot" cx="570" cy="40" r="5" fill="var(--green)"/>
+          <text class="cap-label-bold" x="556" y="33" text-anchor="end">GPT-5.2</text>
+        </svg>
+      </div>
+      <p style="font-size: 11px; color: var(--text-dim); font-family: 'DM Mono', monospace;">
+        Source: Autonomous AI coding task benchmarks. Y-axis = hours of sustained autonomous work before failure.
+      </p>
+    </div>
+
+    <div>
+      <div class="card" style="margin-bottom: 12px;">
+        <div class="card-label">The Thesis</div>
+        <div class="card-note" style="font-size: 13px; color: var(--text); line-height: 1.6;">
+          AI capability is growing <strong style="color: var(--green);">exponentially</strong>. Models went from zero to 7 hours of autonomous coding in 6 years. This curve is what $750B is betting on.
+        </div>
+      </div>
+      <div class="card" style="margin-bottom: 12px;">
+        <div class="card-label">Training Cost Ramp</div>
+        <div class="card-value" style="font-size: 20px;">2.4x/yr</div>
+        <div class="card-note">GPT-4: ~$40M. Anthropic: ~$1B single run (2024). By 2027: >$1B per run.</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Inference Dominates</div>
+        <div class="card-value" style="font-size: 20px; color: var(--accent);">90%</div>
+        <div class="card-note">of lifecycle energy is inference. $750B builds factories, not labs.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 4: BOTTLENECK MAP -->
+<div class="section">
+  <div class="section-header">
+    <span class="section-number">04</span>
+    <h2 class="section-title">The Bottleneck Map</h2>
+  </div>
+
+  <div class="bottleneck-grid">
+    <!-- CHIPS & MEMORY -->
+    <div class="bottleneck-category critical">
+      <div class="bn-header">
+        <span class="bn-title">Chips & Memory</span>
+        <span class="bn-severity" style="color: var(--red);">CRITICAL</span>
+      </div>
+      <div class="bn-items">
+        <div class="bn-item">
+          <div class="bn-bar"><div class="bn-bar-fill" style="width: 95%; background: var(--red);"></div></div>
+          <span>HBM memory -- 3 manufacturers, sold out through 2026</span>
+        </div>
+        <div class="bn-item">
+          <div class="bn-bar"><div class="bn-bar-fill" style="width: 90%; background: var(--red);"></div></div>
+          <span>GPU compute grew 60,000x; memory bandwidth only 100x</span>
+        </div>
+        <div class="bn-item">
+          <div class="bn-bar"><div class="bn-bar-fill" style="width: 85%; background: var(--red);"></div></div>
+          <span>CoWoS packaging -- TSMC sole provider at scale</span>
+        </div>
+        <div class="bn-item">
+          <div class="bn-bar"><div class="bn-bar-fill" style="width: 80%; background: var(--yellow);"></div></div>
+          <span>GPU lead times >30 weeks; gaming cut 30-40%</span>
+        </div>
+        <div class="bn-item">
+          <div class="bn-bar"><div class="bn-bar-fill" style="width: 70%; background: var(--yellow);"></div></div>
+          <span>Yield rates declining with 12-16 layer stacking</span>
+        </div>
+      </div>
+      <div style="margin-top: 8px;"><span class="tag tag-red">Crunch until Q4 2027</span></div>
+    </div>
+
+    <!-- ENERGY & GRID -->
+    <div class="bottleneck-category severe">
+      <div class="bn-header">
+        <span class="bn-title">Energy & Grid</span>
+        <span class="bn-severity" style="color: var(--yellow);">SEVERE</span>
+      </div>
+      <div class="bn-items">
+        <div class="bn-item">
+          <div class="bn-bar"><div class="bn-bar-fill" style="width: 88%; background: var(--yellow);"></div></div>
+          <span>Data centres: 4.4% US electricity (2023), 12% by 2030</span>
+        </div>
+        <div class="bn-item">
+          <div class="bn-bar"><div class="bn-bar-fill" style="width: 85%; background: var(--yellow);"></div></div>
+          <span>Single hyperscaler = 100,000 households of power</span>
+        </div>
+        <div class="bn-item">
+          <div class="bn-bar"><div class="bn-bar-fill" style="width: 80%; background: var(--yellow);"></div></div>
+          <span>PJM market: $9.3B price increase; bills +$16-18/mo</span>
+        </div>
+        <div class="bn-item">
+          <div class="bn-bar"><div class="bn-bar-fill" style="width: 75%; background: var(--yellow);"></div></div>
+          <span>Virginia: DCs 21% of electricity vs 18% residential</span>
+        </div>
+        <div class="bn-item">
+          <div class="bn-bar"><div class="bn-bar-fill" style="width: 65%; background: var(--blue);"></div></div>
+          <span>US bills +8% avg by 2030, up to 25% in N. Virginia</span>
+        </div>
+      </div>
+      <div style="margin-top: 8px;"><span class="tag tag-yellow">Grid strain accelerating</span></div>
+    </div>
+
+    <!-- INFRASTRUCTURE -->
+    <div class="bottleneck-category severe">
+      <div class="bn-header">
+        <span class="bn-title">Infrastructure & Physical</span>
+        <span class="bn-severity" style="color: var(--yellow);">SEVERE</span>
+      </div>
+      <div class="bn-items">
+        <div class="bn-item">
+          <div class="bn-bar"><div class="bn-bar-fill" style="width: 90%; background: var(--yellow);"></div></div>
+          <span>DCs built 9-12 months; power plants 2.5-3+ years</span>
+        </div>
+        <div class="bn-item">
+          <div class="bn-bar"><div class="bn-bar-fill" style="width: 75%; background: var(--yellow);"></div></div>
+          <span>Transformer & switchgear supply chains strained</span>
+        </div>
+        <div class="bn-item">
+          <div class="bn-bar"><div class="bn-bar-fill" style="width: 70%; background: var(--yellow);"></div></div>
+          <span>Half of US utility workforce retiring within decade</span>
+        </div>
+        <div class="bn-item">
+          <div class="bn-bar"><div class="bn-bar-fill" style="width: 65%; background: var(--blue);"></div></div>
+          <span>Water scarcity -- millions of gallons/day per DC</span>
+        </div>
+      </div>
+      <div style="margin-top: 8px;"><span class="tag tag-yellow">Supply-demand mismatch</span></div>
+    </div>
+
+    <!-- FINANCIAL -->
+    <div class="bottleneck-category critical">
+      <div class="bn-header">
+        <span class="bn-title">Financial & Revenue</span>
+        <span class="bn-severity" style="color: var(--red);">CRITICAL</span>
+      </div>
+      <div class="bn-items">
+        <div class="bn-item">
+          <div class="bn-bar"><div class="bn-bar-fill" style="width: 95%; background: var(--red);"></div></div>
+          <span>AI revenue ~$25B vs hundreds of billions in spend</span>
+        </div>
+        <div class="bn-item">
+          <div class="bn-bar"><div class="bn-bar-fill" style="width: 85%; background: var(--red);"></div></div>
+          <span>Only 25% of AI initiatives delivered expected ROI</span>
+        </div>
+        <div class="bn-item">
+          <div class="bn-bar"><div class="bn-bar-fill" style="width: 80%; background: var(--red);"></div></div>
+          <span>Capex now 94% of operating cash flow (was 76%)</span>
+        </div>
+        <div class="bn-item">
+          <div class="bn-bar"><div class="bn-bar-fill" style="width: 75%; background: var(--yellow);"></div></div>
+          <span>$108B debt in 2025 -- 3x the 9-year average</span>
+        </div>
+      </div>
+      <div style="margin-top: 8px;"><span class="tag tag-red">Revenue inflection needed 2026-2027</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 5 + 6: SUPPLY CHAIN & DEPRECIATION -->
+<div class="section">
+  <div class="grid-2">
+    <div>
+      <div class="section-header">
+        <span class="section-number">05</span>
+        <h2 class="section-title">The Oligopoly Chain</h2>
+      </div>
+      <div class="flow-diagram" style="padding: 12px;">
+        <div style="display: flex; align-items: center; gap: 0; flex-wrap: wrap; justify-content: center;">
+          <div class="flow-node">
+            <div class="flow-node-label">Lithography</div>
+            <div class="flow-node-value">ASML</div>
+          </div>
+          <div class="flow-arrow">-></div>
+          <div class="flow-node">
+            <div class="flow-node-label">Fabrication</div>
+            <div class="flow-node-value">TSMC</div>
+          </div>
+          <div class="flow-arrow">-></div>
+          <div class="flow-node">
+            <div class="flow-node-label">Memory</div>
+            <div class="flow-node-value">SK Hynix</div>
+          </div>
+          <div class="flow-arrow">-></div>
+          <div class="flow-node">
+            <div class="flow-node-label">GPU Design</div>
+            <div class="flow-node-value">NVIDIA</div>
+          </div>
+          <div class="flow-arrow">-></div>
+          <div class="flow-node" style="border-color: var(--accent);">
+            <div class="flow-node-label">Buyers</div>
+            <div class="flow-node-value">Big 5</div>
+          </div>
+          <div class="flow-arrow">-></div>
+          <div class="flow-node">
+            <div class="flow-node-label">AI Revenue</div>
+            <div class="flow-node-value" style="color: var(--red);">$25B</div>
+          </div>
+        </div>
+      </div>
+      <div class="callout" style="margin-top: 8px;">
+        <strong>Single-threaded risk:</strong> 100% of leading-edge DRAM in East Asia. TSMC CoWoS is the only advanced packaging at scale. A shock at any node cascades through the entire $750B chain.
+      </div>
+    </div>
+
+    <div>
+      <div class="section-header">
+        <span class="section-number">06</span>
+        <h2 class="section-title">Depreciation Time Bomb</h2>
+      </div>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr><th>Company</th><th>Schedule</th><th>Trend</th><th>P&L</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="color: var(--accent);">Amazon</td>
+              <td><span class="tag tag-yellow">5yr</span></td>
+              <td>6yr -> <strong>5yr</strong> (Jan '25)</td>
+              <td style="color: var(--red);">-$700M</td>
+            </tr>
+            <tr>
+              <td style="color: var(--blue);">Alphabet</td>
+              <td><span class="tag tag-green">6yr</span></td>
+              <td>3yr -> 6yr ('23)</td>
+              <td style="color: var(--green);">+$3.9B</td>
+            </tr>
+            <tr>
+              <td style="color: var(--purple);">Meta</td>
+              <td><span class="tag tag-green">5.5yr</span></td>
+              <td>3yr -> 5.5yr</td>
+              <td style="color: var(--green);">+$2.9B</td>
+            </tr>
+            <tr>
+              <td style="color: var(--green);">Microsoft</td>
+              <td><span class="tag tag-green">6yr</span></td>
+              <td>3yr -> 6yr ('22)</td>
+              <td style="color: var(--green);">+$3.7B</td>
+            </tr>
+            <tr>
+              <td style="color: var(--yellow);">Oracle</td>
+              <td><span class="tag tag-green">6yr</span></td>
+              <td>4yr -> 6yr</td>
+              <td>--</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="grid-2" style="margin-top: 12px;">
+        <div class="card" style="border-color: rgba(255, 58, 95, 0.3); padding: 14px;">
+          <div class="card-label">Burry Warning</div>
+          <div class="card-value" style="font-size: 22px; color: var(--red);">$176B</div>
+          <div class="card-note">Estimated understated depreciation 2026-2028. Oracle/Meta operating income 20%+ above economic reality.</div>
+        </div>
+        <div class="card" style="border-color: rgba(255, 58, 95, 0.3); padding: 14px;">
+          <div class="card-label">Depreciation Wall</div>
+          <div class="card-value" style="font-size: 22px; color: var(--red);">$400B/yr</div>
+          <div class="card-note">$2T AI assets by 2030. ~20% annual depreciation > combined 2025 profits.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 7 + 8: RISK & DEBT -->
+<div class="section">
+  <div class="grid-2">
+    <div>
+      <div class="section-header">
+        <span class="section-number">07</span>
+        <h2 class="section-title">Risk Assessment</h2>
+      </div>
+      <div class="risk-meter">
+        <div class="risk-item">
+          <span class="risk-label">Revenue-to-Capex Gap</span>
+          <div class="risk-bar-track"><div class="risk-bar-fill" style="width: 92%; background: var(--red);"></div></div>
+          <span class="risk-score" style="color: var(--red);">9.2</span>
+        </div>
+        <div class="risk-item">
+          <span class="risk-label">Supply Chain Concentration</span>
+          <div class="risk-bar-track"><div class="risk-bar-fill" style="width: 88%; background: var(--red);"></div></div>
+          <span class="risk-score" style="color: var(--red);">8.8</span>
+        </div>
+        <div class="risk-item">
+          <span class="risk-label">Depreciation Accounting</span>
+          <div class="risk-bar-track"><div class="risk-bar-fill" style="width: 85%; background: var(--red);"></div></div>
+          <span class="risk-score" style="color: var(--red);">8.5</span>
+        </div>
+        <div class="risk-item">
+          <span class="risk-label">S&P 500 Concentration</span>
+          <div class="risk-bar-track"><div class="risk-bar-fill" style="width: 80%; background: var(--red);"></div></div>
+          <span class="risk-score" style="color: var(--red);">8.0</span>
+        </div>
+        <div class="risk-item">
+          <span class="risk-label">Debt-Funded Expansion</span>
+          <div class="risk-bar-track"><div class="risk-bar-fill" style="width: 78%; background: var(--yellow);"></div></div>
+          <span class="risk-score" style="color: var(--yellow);">7.8</span>
+        </div>
+        <div class="risk-item">
+          <span class="risk-label">Energy Grid Strain</span>
+          <div class="risk-bar-track"><div class="risk-bar-fill" style="width: 72%; background: var(--yellow);"></div></div>
+          <span class="risk-score" style="color: var(--yellow);">7.2</span>
+        </div>
+        <div class="risk-item">
+          <span class="risk-label">Efficiency Disruption</span>
+          <div class="risk-bar-track"><div class="risk-bar-fill" style="width: 65%; background: var(--yellow);"></div></div>
+          <span class="risk-score" style="color: var(--yellow);">6.5</span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-header">
+        <span class="section-number">08</span>
+        <h2 class="section-title">The Debt Dimension</h2>
+      </div>
+      <div class="grid-2" style="gap: 12px;">
+        <div class="card" style="padding: 14px;">
+          <div class="card-label">Debt Raised (2025)</div>
+          <div class="card-value" style="font-size: 22px;">$108B</div>
+          <div class="card-note">3x the 9-year average. More than 2020-2024 combined.</div>
+        </div>
+        <div class="card" style="padding: 14px;">
+          <div class="card-label">Projected Debt Need</div>
+          <div class="card-value" style="font-size: 22px; color: var(--red);">$1.5T</div>
+          <div class="card-note">Morgan Stanley & JP Morgan projection for AI financing.</div>
+        </div>
+        <div class="card" style="padding: 14px;">
+          <div class="card-label">Capex % of Cash Flow</div>
+          <div class="card-value" style="font-size: 22px; color: var(--yellow);">94%</div>
+          <div class="card-note">Up from 76% in 2024. Debt now necessary, not optional.</div>
+        </div>
+        <div class="card" style="padding: 14px;">
+          <div class="card-label">Alphabet Century Bond</div>
+          <div class="card-value" style="font-size: 22px; color: var(--blue);">$20B</div>
+          <div class="card-note">100-year bond. Confidence or desperation?</div>
+        </div>
+      </div>
+      <div class="callout" style="margin-top: 12px; border-left-color: var(--red);">
+        <strong>SPV Warning:</strong> Off-balance-sheet SPVs funding AI infrastructure -- "a chequered history going back to Enron" (Gil Luria). Demand slowdown could render tied debt worthless.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- VERDICT -->
+<div class="section" style="border-bottom: none;">
+  <div class="verdict-card">
+    <h3>The Verdict: <em style="color: var(--accent);">A Controlled Bet of Historic Scale</em></h3>
+    <p>
+      $660-750 billion buys the physical infrastructure for an AI-native economy -- inference factories to serve billions. The bottlenecks are real (memory, energy, packaging), the depreciation risks are material ($400B/year by 2030), and the revenue gap ($25B vs. $750B) is the elephant in the room. But hyperscalers are playing a prisoner's dilemma: none can stop without ceding the market. The question isn't whether this spend is large -- it's whether AI monetisation arrives before the depreciation wall and debt cycle converge. Most analysts point to 2026-2027 as the inflection.
+    </p>
+  </div>
+</div>
+
+</div>
+
+<div class="footer">
+  Research Dashboard -- Day 16: $660B AI Capex Analysis &middot; Sources: CreditSights, Goldman Sachs, IEEE ComSoc, Epoch AI, Pew Research, CNBC, FT &middot; Feb 2026
+</div>
+
+</body>
+</html>
